@@ -2,6 +2,10 @@
 
 Versions here track this skill's own content (instructions and references), not the `@pinia/colada` package version. See the [README](README.md#version) for which line this skill was last verified against.
 
+## 1.1.0 - 2026-12-08
+
+Re-verified against `@pinia/colada` 2.0.1. 2.0.0 is a breaking line: `invalidateQueries()` no longer rejects when a refetch fails, so errors stay on each entry's state rather than propagating to the caller. New coverage: `streamedQuery()` and `streamedMutation()` for chunked responses; mutation context `signal` and `mutationCache`, with `mutationCache.cancel(entry)`; the dev-only `PINIA_COLADA_R0011` nested-`defineQuery()` warning; the query context's new `queryCache`; and the v2 Vite-plugin devtools setup. Corrected the invalidation-vs-cancellation wording: invalidation also cancels pending requests, while `cancelQueries` aborts without refetching. 2.0.1 is a bug fix (tracking each `useQuery()` call separately) with no instruction change.
+
 ## 1.0.5 - 2026-11-05
 
 Re-verified against `@pinia/colada` 1.4.9. The release is a single bug fix: since 1.2.0, when the last consumer of a query unmounted, the in-flight fetch was aborted only while the entry had no data yet, so a refetch of cached data or a streaming query that publishes chunks kept running after unmount (leaking open streams). [queries.md](references/queries.md) now lists the third abort condition for the `signal`: the last consumer unmounts while the query function is still running, regardless of published data (1.4.9 behavior).

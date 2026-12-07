@@ -5,8 +5,8 @@ with Pinia Colada in Vue and Nuxt applications.
 
 ## Version
 
-- Skill version: **1.0.5**. See [CHANGELOG.md](CHANGELOG.md).
-- Tracks: `@pinia/colada` 1.x — verified against 1.4.9 on 2026-11-05
+- Skill version: **1.1.0**. See [CHANGELOG.md](CHANGELOG.md).
+- Tracks: `@pinia/colada` 2.x — verified against 2.0.1 on 2026-12-08
 - Docs: https://pinia-colada.esm.dev/llms.txt
 
 ## Installation
@@ -25,7 +25,7 @@ Use $pinia-colada to implement and verify async data fetching in this Vue applic
 
 ## Coverage
 
-Queries, mutations, cache, Vue/Nuxt/SSR, official plugins, persistence, TanStack Vue Query migration, and `PINIA_COLADA_*` diagnostics. The installed `@pinia/colada` declarations remain the API authority.
+Queries, mutations, streamed queries and mutations, mutation cancellation, cache, Vue/Nuxt/SSR, official plugins, persistence, TanStack Vue Query migration, and `PINIA_COLADA_*` diagnostics. The installed `@pinia/colada` declarations remain the API authority.
 
 Won't add: community plugin directory.
 

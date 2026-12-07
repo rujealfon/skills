@@ -230,7 +230,7 @@ Follow these invariants:
 - Do not depend on undocumented action arguments without installed-type and source verification.
 - Avoid re-entering the same cache action recursively.
 
-The mutation lifecycle runs in order: create, extend, ensure per invocation, mutate, state updates, then remove. Each mutation invocation needs a fresh ensured entry.
+The mutation lifecycle runs in order: create, extend, ensure per invocation, mutate, state updates, then remove. Each mutation invocation needs a fresh ensured entry. A plugin that resolves the mutation cache (`useMutationCache(pinia)`) can cancel an entry it receives from a cache action with `mutationCache.cancel(entry)`; see [cache-and-mutations.md](cache-and-mutations.md#cancelling-mutations).
 
 Options belong to a shared cache entry, not an individual observer. Components using the same key must not pass conflicting plugin options unless the plugin explicitly defines and tests precedence. Decide whether measurement or retry duration includes downstream plugin work; installation order changes what an intercepted action observes.
 

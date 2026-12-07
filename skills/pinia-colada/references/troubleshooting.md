@@ -17,6 +17,7 @@ Use this reference when Pinia Colada emits a diagnostic code or async state beha
 | `PINIA_COLADA_R0008` | Previous infinite page requested without `getPreviousPageParam` | Define the callback or remove backward pagination |
 | `PINIA_COLADA_R0009` | Infinite-query entry not found | Ensure the query is active and the key has not changed or been collected |
 | `PINIA_COLADA_R0010` | An active query entry was removed | Wait until every consumer stops, or invalidate the key instead of `queryCache.remove()` |
+| `PINIA_COLADA_R0011` | `defineQuery()` nested inside another `defineQuery()` (warning, dev only) | Share options with `defineQueryOptions()` and call `useQuery()` in each; move shared refs to a store |
 
 Verify the installed version's official error page if a code is absent or its behavior differs.
 
@@ -81,6 +82,28 @@ await queryCache.invalidateQueries({ key: entry.key, exact: true })
 Removal does not abort in-flight work. Cancel first when removing an inactive entry.
 
 Official page: [PINIA_COLADA_R0010](https://pinia-colada.esm.dev/errors/pinia_colada_r0010.html).
+
+## Nested `defineQuery` warning
+
+`PINIA_COLADA_R0011` warns in development when one `defineQuery()` composable is called inside another. The outer query may never become active again after its consumers unmount, and the inner queries may never become inactive. Share the options and call `useQuery()` inside each defined query:
+
+```ts
+const todoListQuery = defineQueryOptions({
+  key: ['todos'],
+  query: () => fetchTodos(),
+})
+
+const useTodoList = defineQuery(() => useQuery(todoListQuery))
+
+const useTodoCount = defineQuery(() => {
+  const { data } = useQuery(todoListQuery)
+  return computed(() => data.value?.length ?? 0)
+})
+```
+
+When the only goal was to share a ref, move it out of `defineQuery()` (for example into a Pinia store) instead of nesting.
+
+Official page: [PINIA_COLADA_R0011](https://pinia-colada.esm.dev/errors/pinia_colada_r0011.html).
 
 ## SSR failures
 

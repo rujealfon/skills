@@ -6,6 +6,8 @@ Use this reference for writes, invalidation, direct cache work, prefetching, and
 
 - [Mutations](#mutations)
 - [Reusable mutations](#reusable-mutations)
+- [Cancelling mutations](#cancelling-mutations)
+- [Streamed mutations](#streamed-mutations)
 - [Query cache](#query-cache)
 - [Prefetching](#prefetching)
 - [Mutation consistency strategies](#mutation-consistency-strategies)
@@ -30,6 +32,7 @@ const createTodo = useMutation({
 - Use `state.status` for result state and `asyncStatus` for active work.
 - Configure `onMutate`, `onSuccess`, `onError`, and `onSettled` according to the installed version.
 - Hooks may return promises. Awaiting invalidation in a hook keeps the mutation loading until dependent data is refreshed.
+- The mutation function and its hooks receive `{ entry, mutationCache, signal }`. Pass `signal` into the request so cancellation can stop it (see [Cancelling mutations](#cancelling-mutations)).
 
 Mutations are not global by default. Add a mutation key when another component needs to find matching entries through the mutation cache.
 
@@ -49,6 +52,57 @@ export const useUpdateContact = defineMutation(() =>
 ```
 
 Use the object form of `defineMutation()` when only organized reusable options are needed and the installed version supports it. Call a defined mutation within component setup, a store, or an active effect scope. Do not invoke it at module top level or from a later callback without an owning scope.
+
+## Cancelling mutations
+
+Mutation context carries `signal` and `mutationCache`. Pass `signal` into the request, then cancel a tracked entry through the mutation cache:
+
+```ts
+import { useMutation, useMutationCache } from '@pinia/colada'
+
+const mutationCache = useMutationCache()
+
+const { mutate } = useMutation({
+  key: ['import'],
+  mutation: (file: File, { signal }) =>
+    fetch('/api/import', { method: 'POST', body: file, signal }),
+})
+
+function cancelImport() {
+  for (const entry of mutationCache.getEntries({ key: ['import'] })) {
+    mutationCache.cancel(entry)
+  }
+}
+```
+
+- `cancel(entry)` aborts the context `signal`; the call settles as a failure with the abort reason even if the work itself succeeded.
+- It sets `status: 'error'` and runs `onError` and `onSettled`, so optimistic rollback still happens.
+- Cancelling during `onMutate()` skips the mutation function.
+- This is client-only: the server stops only if it reacts to the disconnect, and completed work cannot be undone.
+- A new `mutate()` call does not cancel the previous one.
+
+## Streamed mutations
+
+Use `streamedMutation()` when the operation changes server data and returns chunks (import progress, generated documents):
+
+```ts
+import { streamedMutation, useMutation, useQueryCache } from '@pinia/colada'
+
+const queryCache = useQueryCache()
+
+const { mutate, data: events } = useMutation({
+  mutation: streamedMutation({
+    stream: (file: File, { signal }) => importContacts(file, { signal }),
+  }),
+  onSettled: () => queryCache.invalidateQueries({ key: ['contacts'] }),
+})
+```
+
+- `stream` receives the mutation variables and context (`signal`, `entry`, `mutationCache`) and returns an `AsyncIterable` (or a promise of one).
+- Data and status semantics match `streamedQuery()`, with these differences: there is no `refetchMode`; each `mutate()` starts again from `initialValue`; mutations are not cancelled when a new call starts; and a cancelled stream fails (`status: 'error'`, `onError` runs, received chunks kept).
+- `onSuccess()` and `mutateAsync()` resolve only when the stream ends.
+- Use `reducer(data, chunk)` and `initialValue` to merge chunks; the reducer must return a new value.
+- Use a streamed query for read-only chunked results, such as a chat answer. Use a streamed mutation only when the operation changes server data.
 
 ## Query cache
 
@@ -71,7 +125,8 @@ queryCache.cancelQueries({ key: contactKeys.detail(id) })
 ```
 
 - Prefix filters include descendant keys; use `exact: true` for one entry.
-- Invalidation marks matching entries stale and normally refetches active matches.
+- Invalidation marks matching entries stale, cancels their pending requests, and refetches active matches.
+- Since 2.0, `invalidateQueries()` never rejects on refetch errors; each failure stays on that entry's `error` state instead of throwing to the caller.
 - Inactive invalidated entries refresh when they become active.
 - Pass the installed version's refetch mode only when inactive entries must also refetch immediately.
 - Prefer invalidation to removal. Remove entries only for deliberate eviction, and cancel in-flight work first.
@@ -174,4 +229,4 @@ An identity check prevents an older rollback from overwriting a newer cached obj
 
 When a mutation affects both list and detail entries, snapshot and guard each touched value independently. Do not restore an entire list if a newer mutation changed a different item. Test success and failure in both completion orders for two overlapping operations.
 
-Official topics: [Mutations](https://pinia-colada.esm.dev/guide/mutations.html), [Query invalidation](https://pinia-colada.esm.dev/guide/query-invalidation.html), and [Query cache](https://pinia-colada.esm.dev/advanced/query-cache.html).
+Official topics: [Mutations](https://pinia-colada.esm.dev/guide/mutations.html), [Streamed mutations](https://pinia-colada.esm.dev/guide/streamed-mutations.html), [Query invalidation](https://pinia-colada.esm.dev/guide/query-invalidation.html), and [Query cache](https://pinia-colada.esm.dev/advanced/query-cache.html).
