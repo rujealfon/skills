@@ -12,6 +12,7 @@ Use this reference for migrations from TanStack Vue Query and between Pinia Cola
 - [Missing utilities](#missing-utilities)
 - [Mutation callback semantics](#mutation-callback-semantics)
 - [Pinia Colada codemods](#pinia-colada-codemods)
+- [Pinia Colada 1.x to 2.x](#pinia-colada-1x-to-2x)
 - [Verification matrix](#verification-matrix)
 
 ## Migration workflow
@@ -31,6 +32,7 @@ Use this reference for migrations from TanStack Vue Query and between Pinia Cola
 | `VueQueryPlugin` / `QueryClient` | Install Pinia, then `PiniaColada` | Preserve request/app boundaries |
 | `queryKey` | `key` | Use a getter for reactive segments; do not put refs inside the array |
 | `queryFn` | `query` | Ensure HTTP failures reject |
+| Streamed or SSE source | `streamedQuery({ stream })` | Chunks update cached data as they arrive; cancellation and error states differ |
 | `mutationFn` | `mutation` | Keep variables explicit |
 | `fetchStatus` | `asyncStatus` | `fetching` becomes `loading` |
 | `status` | `status` / grouped `state` | Verify pending/error data semantics |
@@ -168,6 +170,17 @@ pnpm --package=@ast-grep/cli dlx ast-grep scan \
 ```
 
 Never assume this list is current; use rules from the installed target version and follow its migration notes.
+
+## Pinia Colada 1.x to 2.x
+
+The only breaking change is invalidation: `invalidateQueries()` no longer rejects when a refetch fails. Errors stay on each entry's state, so drop `try/catch` that expected invalidation to throw. Its behavior is otherwise described in [cache-and-mutations.md](cache-and-mutations.md#query-cache).
+
+New in 2.0:
+
+- `streamedQuery()` and `streamedMutation()` for chunked responses such as AI chat, SSE, and progress streams. See [queries.md](queries.md#streamed-queries) and [cache-and-mutations.md](cache-and-mutations.md#streamed-mutations).
+- Mutations can be cancelled: the mutation context now carries `signal` and `mutationCache`, and `mutationCache.cancel(entry)` aborts the call. Pass `signal` into requests. See [cache-and-mutations.md](cache-and-mutations.md#cancelling-mutations).
+- `defineQuery()` warns in development when nested inside another one (`PINIA_COLADA_R0011`); share options with `defineQueryOptions()` instead. See [troubleshooting.md](troubleshooting.md#nested-definequery-warning).
+- The query context now also carries `queryCache`.
 
 ## Verification matrix
 

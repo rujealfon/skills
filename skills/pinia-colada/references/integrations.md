@@ -33,7 +33,20 @@ app.use(PiniaColada, {
 app.mount('#app')
 ```
 
-Preserve an application's existing bootstrap structure. In new Vue apps, install `@pinia/colada-devtools` as a dev dependency and mount `<PiniaColadaDevtools />` at the end of the root template. Do not enable it in production unless asked.
+Preserve an application's existing bootstrap structure. `@pinia/colada-devtools` 2.x removes the `PiniaColadaDevtools` and `PiniaColadaProdDevtools` components: delete them and any auto-import config. On Vite 7 or 8, install `@pinia/colada-devtools`, `@vitejs/devtools`, and `@vitejs/devtools-kit` as dev dependencies and register the panel as a Vite plugin after Vite DevTools' `DevTools()`; without Vite 7 or 8, stay on devtools 1.x:
+
+```ts
+import { defineConfig } from 'vite'
+import vue from '@vitejs/plugin-vue'
+import { DevTools } from '@vitejs/devtools'
+import { PiniaColadaDevtools } from '@pinia/colada-devtools/vite'
+
+export default defineConfig({
+  plugins: [vue(), DevTools(), PiniaColadaDevtools()],
+})
+```
+
+For Vite production builds, also add `DevTools({ build: { withApp: true } })`, `PiniaColadaDevtools({ production: true })`, and `<script type="module" src="/__devtools/embedded.js"></script>` in `index.html` (replace the leading `/` with Vite `base`). Nuxt needs the Vite builder, Nuxt DevTools 4+, and `@pinia/colada-devtools` installed as a dev dependency; update `@pinia/colada-nuxt`, enable `devtools` in `nuxt.config.ts`, and the module registers the panel. Do not enable devtools in production unless asked.
 
 ## Nuxt
 

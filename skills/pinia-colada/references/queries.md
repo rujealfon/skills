@@ -12,6 +12,7 @@ Use this reference for query design, keys, reusable definitions, pagination, and
 - [Placeholder and paginated data](#placeholder-and-paginated-data)
 - [Reusable queries](#reusable-queries)
 - [Cancellation](#cancellation)
+- [Streamed queries](#streamed-queries)
 
 ## Basic query
 
@@ -43,7 +44,7 @@ const {
 
 Throw or reject from the query function for Pinia Colada to enter an error state. Native `fetch()` does not reject on HTTP 4xx/5xx, so check `response.ok` unless non-success responses intentionally belong in `data`. When a refetch fails, Pinia Colada sets `error` and keeps the previous `data`. Show stale data plus an error banner rather than blanking the UI.
 
-The query function is called as `query({ signal, entry })`. `signal` is an `AbortSignal` aborted when a newer request for the same key starts or when the cache cancels the entry. Pass it through:
+The query function is called as `query({ signal, entry, queryCache })`. `signal` is an `AbortSignal` aborted when a newer request for the same key starts or when the cache cancels the entry. `queryCache` is available when the function needs direct cache access. Pass the signal through:
 
 ```ts
 query: ({ signal }) => fetch(`/api/todos`, { signal }).then((r) => {
@@ -196,6 +197,30 @@ Call defined queries within component setup, a store, or an active effect scope 
 - `queryCache.cancelQueries({ key })` or `queryCache.cancel(entry)` runs;
 - the last consumer unmounts while the query function is still running. Since 1.4.9 this happens even when the entry already has data, so a refetch of cached data or a streaming query publishing chunks no longer keeps running (and serverside streams leak) after unmount. Before 1.4.9 only a fetch that had not yet published data was aborted.
 
-Without passing `signal` into `fetch`/the client, Colada still discards the obsolete result, but the HTTP work keeps running. Invalidation marks data stale and refetches active matches; cancellation aborts in-flight work without refetching. During an optimistic mutation, snapshot current data, cancel related in-flight queries, then write the optimistic value so an older response cannot overwrite it.
+Without passing `signal` into `fetch`/the client, Colada still discards the obsolete result, but the HTTP work keeps running. Invalidation marks matching data stale, cancels pending requests, and refetches active entries; `cancelQueries` aborts in-flight work without refetching. During an optimistic mutation, snapshot current data, cancel related in-flight queries, then write the optimistic value so an older response cannot overwrite it.
 
-Official topics: [Queries](https://pinia-colada.esm.dev/guide/queries.html), [Query keys](https://pinia-colada.esm.dev/guide/query-keys.html), [Canceling queries](https://pinia-colada.esm.dev/guide/cancelling-queries.html), [Error handling](https://pinia-colada.esm.dev/guide/error-handling.html), and [Infinite queries](https://pinia-colada.esm.dev/guide/infinite-queries.html).
+## Streamed queries
+
+Use `streamedQuery()` as the `query` function when the API sends data in chunks (AI chat, SSE, logs, NDJSON). Each chunk updates the cached data instead of waiting for the stream to finish:
+
+```ts
+import { streamedQuery, useQuery } from '@pinia/colada'
+
+const { data, status, asyncStatus } = useQuery({
+  key: ['chat', chatId],
+  query: streamedQuery({
+    stream: ({ signal }) => fetchChatMessages(chatId, { signal }),
+  }),
+})
+```
+
+- `stream` receives the same query context (`signal`, `entry`, `queryCache`) and returns an `AsyncIterable` (or a promise of one). Pass `signal` into the request so cancellation stops the source.
+- By default `data` is an array of the chunks received so far and `initialValue` is `[]`.
+- `status` becomes `'success'` after the first chunk; `asyncStatus` stays `'loading'` until the stream ends.
+- A stream error sets `status: 'error'` and keeps the chunks received before the error. A cancellation keeps those chunks, sets `asyncStatus: 'idle'`, and does not set `status: 'error'`.
+- Use `reducer(data, chunk)` and `initialValue` to merge chunks differently (for example join text). The reducer must return a new value, not mutate `data`; returning `undefined` restarts from `initialValue` on the next chunk.
+- `refetchMode` controls a refetch: `'reset'` (default) clears data and returns to pending, `'append'` keeps data and appends new chunks, and `'replace'` keeps old data until the stream ends then replaces it (a cancelled stream leaves data unchanged).
+
+When the operation changes server data, use `streamedMutation()` instead (see [cache-and-mutations.md](cache-and-mutations.md#streamed-mutations)).
+
+Official topics: [Queries](https://pinia-colada.esm.dev/guide/queries.html), [Query keys](https://pinia-colada.esm.dev/guide/query-keys.html), [Streamed queries](https://pinia-colada.esm.dev/guide/streamed-queries.html), [Canceling queries](https://pinia-colada.esm.dev/guide/cancelling-queries.html), [Error handling](https://pinia-colada.esm.dev/guide/error-handling.html), and [Infinite queries](https://pinia-colada.esm.dev/guide/infinite-queries.html).

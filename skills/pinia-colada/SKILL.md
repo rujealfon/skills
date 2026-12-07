@@ -1,6 +1,6 @@
 ---
 name: pinia-colada
-description: Build, review, migrate, test, and troubleshoot async data workflows with Pinia Colada in Vue and Nuxt applications. Use for @pinia/colada setup, useQuery/useMutation, query keys, cache updates and invalidation, optimistic updates, pagination and infinite queries, SSR and Nuxt, plugins, testing, TypeScript, TanStack Vue Query migrations, and PINIA_COLADA runtime errors. Use when the user runs /pinia-colada.
+description: Build, review, migrate, test, and troubleshoot async data workflows with Pinia Colada in Vue and Nuxt applications. Use for @pinia/colada setup, useQuery/useMutation, streamed queries and mutations, mutation cancellation, query keys, cache updates and invalidation, optimistic updates, pagination and infinite queries, SSR and Nuxt, plugins, testing, TypeScript, TanStack Vue Query migrations, and PINIA_COLADA runtime errors. Use when the user runs /pinia-colada.
 ---
 
 # Pinia Colada
@@ -18,12 +18,12 @@ If a bundled reference conflicts with installed TypeScript declarations or sourc
 
 ## Read the relevant reference
 
-- Read [references/queries.md](references/queries.md) for `useQuery`, keys, reusable queries, pagination, infinite queries, `AbortSignal` cancellation, and error typing.
-- Read [references/cache-and-mutations.md](references/cache-and-mutations.md) for `useMutation` (`mutate` vs `mutateAsync`), invalidation, cache operations, prefetching, and optimistic updates.
+- Read [references/queries.md](references/queries.md) for `useQuery`, streamed queries, keys, reusable queries, pagination, infinite queries, `AbortSignal` cancellation, and error typing.
+- Read [references/cache-and-mutations.md](references/cache-and-mutations.md) for `useMutation` (`mutate` vs `mutateAsync`), mutation cancellation, streamed mutations, invalidation, cache operations, prefetching, and optimistic updates.
 - Read [references/integrations.md](references/integrations.md) for Vue setup, Nuxt, custom SSR, and testing.
 - Read [references/plugins-and-persistence.md](references/plugins-and-persistence.md) for official plugins (including query-hooks `onError` + `entry.meta`), cache persistence, and custom plugins.
 - Read [references/migration.md](references/migration.md) for TanStack Vue Query migration, compatibility helpers, and codemods.
-- Read [references/troubleshooting.md](references/troubleshooting.md) when diagnosing `PINIA_COLADA_*` codes, injection-context failures, cache misuse, or infinite-query errors.
+- Read [references/troubleshooting.md](references/troubleshooting.md) when diagnosing `PINIA_COLADA_*` codes, injection-context failures, nested `defineQuery()` warnings, cache misuse, or infinite-query errors.
 
 These references are intentionally curated rather than copies of upstream documentation. If the user asks for current or version-specific behavior that local declarations do not answer, consult the matching page in the [official Pinia Colada documentation](https://pinia-colada.esm.dev/) and state which version or source you followed.
 
@@ -32,10 +32,12 @@ These references are intentionally curated rather than copies of upstream docume
 - Install `PiniaColada` after Pinia at the existing bootstrap point.
 - Model query keys as serializable hierarchical arrays and put every reactive input the query function reads into the key.
 - Pass the query context `signal: AbortSignal` into `fetch` (or the client's abort option). Cancellation discards the result either way; without `signal`, the HTTP work keeps running.
+- Pass the mutation context `signal` into requests too, so `mutationCache.cancel(entry)` can stop the call; a newer `mutate()` does not cancel the previous one.
+- Use `streamedQuery()`/`streamedMutation()` for chunked payloads such as SSE, AI chat, or progress. A read-only stream is a query; an operation that changes server data is a mutation.
 - Throw or reject from the query/mutation function for HTTP failures. Native `fetch()` does not. Pinia Colada keeps the previous `data` when a refetch fails; render stale data plus the new `error`.
 - `mutate()` swallows the error (state + `onError` only). `mutateAsync()` rethrows after hooks. Wrap it in `try/catch`.
 - Prefer reusable query definitions and key factories once the project repeats queries or cache operations.
-- Use `refresh()` for freshness-aware work and `refetch()` to force a request. Invalidate by key prefix; use `exact: true` for one entry. Make optimistic updates snapshot, cancel, write, and roll back only if the optimistic value is still current.
+- Use `refresh()` for freshness-aware work and `refetch()` to force a request. Invalidate by key prefix; use `exact: true` for one entry. Invalidation cancels pending work and refetches active entries, and `invalidateQueries()` no longer rejects on refetch errors, so read failures from entry state. Make optimistic updates snapshot, cancel, write, and roll back only if the optimistic value is still current.
 - Treat SSR, Nuxt, persistence, retry, and auto-refetch as opt-in; read their reference before changing them.
 - Use TanStack compatibility helpers only when the migration task calls for them.
 
@@ -43,7 +45,7 @@ These references are intentionally curated rather than copies of upstream docume
 
 1. Capture the runtime error code, stack, failing component or composable, and relevant query or mutation options.
 2. Read the matching error-reference page and inspect the installed implementation or declarations.
-3. Check injection context, plugin order, effect scope, query-key completeness, cache entry lifetime, and SSR boundaries as applicable.
+3. Check injection context, nested `defineQuery()` use, plugin order, effect scope, query-key completeness, cache entry lifetime, and SSR boundaries as applicable.
 4. Fix the narrowest verified cause. Avoid broad cache resets or unrelated rewrites.
 
 ## Verify the result
