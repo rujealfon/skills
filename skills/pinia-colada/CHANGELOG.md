@@ -2,6 +2,10 @@
 
 Versions here track this skill's own content (instructions and references), not the `@pinia/colada` package version. See the [README](README.md#version) for which line this skill was last verified against.
 
+## 1.1.1 - 2026-12-21
+
+Re-verified against `@pinia/colada` 2.0.3. 2.0.2–2.0.3 are bug fixes and an internal performance change with no instruction change: infinite-query refetches all pages after a failed fetch (2.0.2), `Entry.active` follows `enabled`, and the infinite-query bundle shrinks by ~40% (2.0.3).
+
 ## 1.1.0 - 2026-12-08
 
 Re-verified against `@pinia/colada` 2.0.1. 2.0.0 is a breaking line: `invalidateQueries()` no longer rejects when a refetch fails, so errors stay on each entry's state rather than propagating to the caller. New coverage: `streamedQuery()` and `streamedMutation()` for chunked responses; mutation context `signal` and `mutationCache`, with `mutationCache.cancel(entry)`; the dev-only `PINIA_COLADA_R0011` nested-`defineQuery()` warning; the query context's new `queryCache`; and the v2 Vite-plugin devtools setup. Corrected the invalidation-vs-cancellation wording: invalidation also cancels pending requests, while `cancelQueries` aborts without refetching. 2.0.1 is a bug fix (tracking each `useQuery()` call separately) with no instruction change.
