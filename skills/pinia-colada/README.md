@@ -5,8 +5,8 @@ with Pinia Colada in Vue and Nuxt applications.
 
 ## Version
 
-- Skill version: **1.1.0**. See [CHANGELOG.md](CHANGELOG.md).
-- Tracks: `@pinia/colada` 2.x — verified against 2.0.1 on 2026-12-08
+- Skill version: **1.1.1**. See [CHANGELOG.md](CHANGELOG.md).
+- Tracks: `@pinia/colada` 2.x — verified against 2.0.3 on 2026-12-21
 - Docs: https://pinia-colada.esm.dev/llms.txt
 
 ## Installation
